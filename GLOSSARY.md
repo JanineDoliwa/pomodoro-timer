@@ -44,8 +44,10 @@ _Avoid_: active, ticking
 Eine gestartete **Phase**, deren **Remaining time** eingefroren ist, bis sie mit **Resume** weiterläuft.
 _Avoid_: stopped, on hold
 
+### Übergang
+
 **Expired**:
-Eine **Phase**, deren **Remaining time** null erreicht hat; danach ist die nächste **Phase** **ready**.
+Der Übergang einer **running** **Phase**, deren **Remaining time** null erreicht; die **Chime** erklingt, und sofort ist die nächste **Phase** **ready**. Kein Zustand, in dem eine **Phase** verweilt.
 _Avoid_: finished, done, completed
 
 ### Aktionen
