@@ -6,11 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Das Projekt ist mit Vite, TypeScript und Vitest aufgesetzt, ohne UI-Framework.
-- [ ] `npm run dev` startet die App lokal, `npm test` führt die Tests aus.
-- [ ] Der Timer-Kern hat keine Browser-Abhängigkeiten und liest die Uhrzeit nie selbst.
-- [ ] Nach dem Laden ist ein **Focus** **ready** mit der **Remaining time** 25:00.
-- [ ] Die Seite zeigt die Art der **Phase** (`Focus`) und groß die **Remaining time** (`25:00`).
-- [ ] Der Tab-Titel lautet `Focus ready`.
-- [ ] Tests decken den Anfangszustand, das Format `mm:ss` und den Tab-Titel für **ready** (`Focus ready`, `Break ready`) ab.
-- [ ] Die Begriffe in Code und Oberfläche folgen `GLOSSARY.md`.
+- [x] Das Projekt ist mit Vite, TypeScript und Vitest aufgesetzt, ohne UI-Framework.
+- [x] `npm run dev` startet die App lokal, `npm test` führt die Tests aus.
+- [x] Der Timer-Kern hat keine Browser-Abhängigkeiten und liest die Uhrzeit nie selbst.
+- [x] Nach dem Laden ist ein **Focus** **ready** mit der **Remaining time** 25:00.
+- [x] Die Seite zeigt die Art der **Phase** (`Focus`) und groß die **Remaining time** (`25:00`).
+- [x] Der Tab-Titel lautet `Focus ready`.
+- [x] Tests decken den Anfangszustand, das Format `mm:ss` und den Tab-Titel für **ready** (`Focus ready`, `Break ready`) ab.
+- [x] Die Begriffe in Code und Oberfläche folgen `GLOSSARY.md`.
