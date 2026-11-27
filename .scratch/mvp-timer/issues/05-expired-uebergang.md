@@ -13,3 +13,7 @@
 - [ ] Liegt die übergebene Uhrzeit weit nach der **End time** (Ruhezustand), wird die **Phase** trotzdem genau einmal **expired**.
 - [ ] Bei **paused** und **ready** löst die Prüfung keinen Übergang aus.
 - [ ] Tests prüfen Focus → Break → Focus, das Fehlen eines automatischen **Start**, die einmalige Meldung und den Fall „40 Minuten Ruhezustand“.
+
+## Comments
+
+**Aus dem Review von Ticket 01 (2026-11-27):** Der Tab-Titel `Break ready` wird in `src/timer.test.ts` bisher nur über die freie Funktion `tabTitle(...)` geprüft, weil der Timer noch keinen **Break** erreichen konnte. Sobald der Übergang **Focus** → **Break** existiert, sollte `Break ready` über die öffentliche Schnittstelle des Timers getestet werden (nach **expired** eines **Focus**), wie es die Spec unter „Was ein guter Test ist“ verlangt.

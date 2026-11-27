@@ -14,3 +14,7 @@
 - [ ] Ein Anzeige-Takt aktualisiert Seite und Tab-Titel nur zur Darstellung und liest immer aus dem Kern.
 - [ ] Bei Sichtbarkeitswechsel, Fokus und `pageshow` wird die Anzeige sofort neu berechnet.
 - [ ] Tests prüfen mit übergebenen Uhrzeiten die **Remaining time** nach **Start**, nach Sekunden, nach Minuten und kurz vor der **End time**. Sie prüfen auch, dass **Start** bei einer **running** **Phase** nichts ändert.
+
+## Comments
+
+**Aus dem Review von Ticket 01 (2026-11-27):** In `createTimer()` (`src/timer.ts`) sind `phase` und `state` derzeit feste Werte im zurückgegebenen Objekt. Sobald **Start** den Zustand ändert, müssen sie zu Gettern (oder Abfrage-Methoden) werden, sonst liefern sie veraltete Werte. Außerdem akzeptiert `tabTitle` vorerst nur `state: "ready"` und muss hier um **running** erweitert werden.
