@@ -46,7 +46,74 @@ describe("tab title", () => {
     expect(tabTitle({ phase, state: "ready" })).toBe(expected);
   });
 
+  it.each([
+    ["Focus", 12 * MINUTE + 34_000, "12:34 · Focus"],
+    ["Break", 4 * MINUTE + 59_500, "05:00 · Break"],
+  ] as const)("for a running %s with %i ms Remaining time is %s", (phase, remainingTime, expected) => {
+    expect(tabTitle({ phase, state: "running", remainingTime })).toBe(expected);
+  });
+
   it("is 'Focus ready' initially", () => {
     expect(createTimer().tabTitle(t0)).toBe("Focus ready");
+  });
+});
+
+describe("Start", () => {
+  it("makes a ready Focus running with an End time 25 minutes from now", () => {
+    const timer = createTimer();
+
+    timer.start(t0);
+
+    expect(timer.state).toBe("running");
+    expect(timer.phase).toBe("Focus");
+    expect(timer.endTime).toBe(t0 + 25 * MINUTE);
+  });
+
+  it("changes nothing when the Phase is already running", () => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    timer.start(t0 + 5 * MINUTE);
+
+    expect(timer.state).toBe("running");
+    expect(timer.endTime).toBe(t0 + 25 * MINUTE);
+    expect(timer.remainingTime(t0 + 5 * MINUTE)).toBe(20 * MINUTE);
+  });
+});
+
+describe("Remaining time of a running Phase", () => {
+  it.each([
+    ["right after Start", 0, 25 * MINUTE],
+    ["after 3 seconds", 3_000, 24 * MINUTE + 57_000],
+    ["after 10 minutes", 10 * MINUTE, 15 * MINUTE],
+    ["half a second before the End time", 25 * MINUTE - 500, 500],
+    ["at the End time", 25 * MINUTE, 0],
+    ["long after the End time", 40 * MINUTE, 0],
+  ])("is End time minus now %s", (_label, elapsed, expected) => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    expect(timer.remainingTime(t0 + elapsed)).toBe(expected);
+  });
+});
+
+describe("display of a running Phase", () => {
+  it.each([
+    [0, "25:00"],
+    [1, "25:00"],
+    [1_000, "24:59"],
+    [25 * MINUTE - 1, "00:01"],
+  ])("%i ms after Start shows %s", (elapsed, expected) => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    expect(timer.formattedRemainingTime(t0 + elapsed)).toBe(expected);
+  });
+
+  it("has the tab title 'mm:ss · Focus'", () => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    expect(timer.tabTitle(t0 + 1_000)).toBe("24:59 · Focus");
   });
 });

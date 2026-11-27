@@ -13,6 +13,10 @@ const DURATION: Record<Phase, number> = {
 export interface Timer {
   readonly phase: Phase;
   readonly state: State;
+  /** The End time (ms); only a running Phase has one. */
+  readonly endTime: number | undefined;
+  /** Makes a ready Phase running; does nothing in any other state. */
+  start(now: number): void;
   remainingTime(now: number): number;
   formattedRemainingTime(now: number): string;
   tabTitle(now: number): string;
@@ -20,25 +24,46 @@ export interface Timer {
 
 export function createTimer(): Timer {
   const phase: Phase = "Focus";
-  const state = "ready";
-  const remainingTime = () => DURATION[phase];
+  let state: State = "ready";
+  let endTime: number | undefined;
+
+  const remainingTime = (now: number) =>
+    endTime === undefined ? DURATION[phase] : Math.max(0, endTime - now);
+
   return {
-    phase,
-    state,
+    get phase() {
+      return phase;
+    },
+    get state() {
+      return state;
+    },
+    get endTime() {
+      return endTime;
+    },
+    start(now) {
+      if (state !== "ready") return;
+      endTime = now + remainingTime(now);
+      state = "running";
+    },
     remainingTime,
-    formattedRemainingTime: () => formatRemainingTime(remainingTime()),
-    tabTitle: () => tabTitle({ phase, state }),
+    formattedRemainingTime: (now) => formatRemainingTime(remainingTime(now)),
+    tabTitle: (now) =>
+      state === "running"
+        ? tabTitle({ phase, state, remainingTime: remainingTime(now) })
+        : tabTitle({ phase, state: "ready" }),
   };
 }
 
-// Only the ready variant exists so far; running/paused arrive with Start and Pause.
-export interface TabTitleInput {
-  phase: Phase;
-  state: "ready";
-}
+// The paused variant arrives with Pause.
+export type TabTitleInput =
+  | { phase: Phase; state: "ready" }
+  | { phase: Phase; state: "running"; remainingTime: number };
 
-export function tabTitle({ phase }: TabTitleInput): string {
-  return `${phase} ready`;
+export function tabTitle(input: TabTitleInput): string {
+  if (input.state === "running") {
+    return `${formatRemainingTime(input.remainingTime)} · ${input.phase}`;
+  }
+  return `${input.phase} ready`;
 }
 
 /** Formats a Remaining time as `mm:ss`, rounding up so 00:00 only shows once expired. */

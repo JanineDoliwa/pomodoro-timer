@@ -26,3 +26,14 @@ main {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
+.controls {
+  margin-top: 2rem;
+}
+
+.controls button {
+  font: inherit;
+  font-size: 1.25rem;
+  padding: 0.5em 1.5em;
+  cursor: pointer;
+}
