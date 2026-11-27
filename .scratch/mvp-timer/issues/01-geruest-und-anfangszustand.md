@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done
+**Status:** resolved
 
 - [x] Das Projekt ist mit Vite, TypeScript und Vitest aufgesetzt, ohne UI-Framework.
 - [x] `npm run dev` startet die App lokal, `npm test` führt die Tests aus.

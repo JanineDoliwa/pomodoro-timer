@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Issues live as local markdown files under `.scratch/<feature>/`. An implemented ticket gets `Status: resolved` with all checkboxes ticked. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

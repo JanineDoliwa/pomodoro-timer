@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Gerüst und Anfangszustand)
 
-**Status:** done
+**Status:** resolved
 
 - [x] **Start** ist nur bei einer **ready** **Phase** verfügbar und macht sie **running**.
 - [x] Bei **Start** setzt der Kern die **End time** auf jetzt + **Remaining time**.
