@@ -4,16 +4,16 @@
 
 **Blocked by:** 01 (Gerüst und Anfangszustand)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] **Start** ist nur bei einer **ready** **Phase** verfügbar und macht sie **running**.
-- [ ] Bei **Start** setzt der Kern die **End time** auf jetzt + **Remaining time**.
-- [ ] Bei **running** ergibt sich die **Remaining time** aus **End time** − jetzt, nie unter null.
-- [ ] Die Anzeige rundet auf volle Sekunden auf: Direkt nach **Start** steht dort 25:00, eine Sekunde später 24:59.
-- [ ] Der Tab-Titel lautet bei **running** `mm:ss · Focus` bzw. `mm:ss · Break`.
-- [ ] Ein Anzeige-Takt aktualisiert Seite und Tab-Titel nur zur Darstellung und liest immer aus dem Kern.
-- [ ] Bei Sichtbarkeitswechsel, Fokus und `pageshow` wird die Anzeige sofort neu berechnet.
-- [ ] Tests prüfen mit übergebenen Uhrzeiten die **Remaining time** nach **Start**, nach Sekunden, nach Minuten und kurz vor der **End time**. Sie prüfen auch, dass **Start** bei einer **running** **Phase** nichts ändert.
+- [x] **Start** ist nur bei einer **ready** **Phase** verfügbar und macht sie **running**.
+- [x] Bei **Start** setzt der Kern die **End time** auf jetzt + **Remaining time**.
+- [x] Bei **running** ergibt sich die **Remaining time** aus **End time** − jetzt, nie unter null.
+- [x] Die Anzeige rundet auf volle Sekunden auf: Direkt nach **Start** steht dort 25:00, eine Sekunde später 24:59.
+- [x] Der Tab-Titel lautet bei **running** `mm:ss · Focus` bzw. `mm:ss · Break`.
+- [x] Ein Anzeige-Takt aktualisiert Seite und Tab-Titel nur zur Darstellung und liest immer aus dem Kern.
+- [x] Bei Sichtbarkeitswechsel, Fokus und `pageshow` wird die Anzeige sofort neu berechnet.
+- [x] Tests prüfen mit übergebenen Uhrzeiten die **Remaining time** nach **Start**, nach Sekunden, nach Minuten und kurz vor der **End time**. Sie prüfen auch, dass **Start** bei einer **running** **Phase** nichts ändert.
 
 ## Comments
 

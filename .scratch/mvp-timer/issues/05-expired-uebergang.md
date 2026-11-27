@@ -17,3 +17,7 @@
 ## Comments
 
 **Aus dem Review von Ticket 01 (2026-11-27):** Der Tab-Titel `Break ready` wird in `src/timer.test.ts` bisher nur über die freie Funktion `tabTitle(...)` geprüft, weil der Timer noch keinen **Break** erreichen konnte. Sobald der Übergang **Focus** → **Break** existiert, sollte `Break ready` über die öffentliche Schnittstelle des Timers getestet werden (nach **expired** eines **Focus**), wie es die Spec unter „Was ein guter Test ist“ verlangt.
+
+**Aus dem Review von Ticket 02 (2026-11-27):** Bis dieses Ticket umgesetzt ist, bleibt eine **Phase** nach ihrer **End time** **running** und zeigt `00:00 · Focus` an. Das ist bis dahin gewollt („nie unter null“), der Übergang zu **expired** kommt erst hier.
+
+**Aus dem Review von Ticket 02 (2026-11-27), Ergänzung zum Kommentar oben:** Auch der Tab-Titel eines **running** **Break** (`mm:ss · Break`) wird bisher nur über die freie Funktion `tabTitle(...)` geprüft. Sobald ein **Break** erreichbar ist, sollte er ebenfalls über die öffentliche Schnittstelle des Timers getestet werden (nach **expired** eines **Focus** und **Start** des **Break**).

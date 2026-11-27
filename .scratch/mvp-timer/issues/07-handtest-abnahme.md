@@ -15,3 +15,7 @@
 - [ ] Brave, Schritt 7: Nach dem Neuladen ist **Focus** **ready** mit 25:00.
 - [ ] Safari: Die Schritte 1, 3, 4, 5 und 7 funktionieren wie in Brave.
 - [ ] Safari: Im Vordergrund erklingt die **Chime** bei **expired**. Im Hintergrund darf sie zu spät kommen, aber die Anzeige stimmt bei der Rückkehr sofort.
+
+## Comments
+
+**Aus dem Review von Ticket 02 (2026-11-27):** Wird die App von Hand ausprobiert, bevor Ticket 05 umgesetzt ist, bleibt eine **Phase** nach ihrer **End time** bei `00:00 · Focus` stehen. Das ist dann kein Fehler, sondern der noch fehlende Übergang zu **expired**.

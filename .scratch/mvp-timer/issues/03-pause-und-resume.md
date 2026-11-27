@@ -13,3 +13,9 @@
 - [ ] Tests prüfen, dass die **Remaining time** bei **paused** auch nach einer Stunde unverändert ist und nach **Resume** korrekt weiter abnimmt.
 - [ ] Tests prüfen, dass **Pause** bei **ready** oder **paused** und **Resume** bei **ready** oder **running** nichts ändern.
 - [ ] Tests decken die Tab-Titel für **paused** ab.
+
+## Comments
+
+**Aus dem Review von Ticket 02 (2026-11-27):** In `src/timer.ts` wird an drei Stellen unterschiedlich geprüft, ob die **Phase** **running** ist: in `remainingTime` über `endTime === undefined`, in der Methode `tabTitle` über `state`, und in der freien Funktion `tabTitle` über `input.state`. `state` und `endTime` sind damit zwei Quellen für dieselbe Information. Außerdem übergibt die Methode `tabTitle` im `else`-Zweig fest `state: "ready"`, sodass eine **paused** **Phase** fälschlich `Focus ready` zeigen würde. Vorschlag: nur nach `state` verzweigen (oder einen Union-Typ wie `{ state: "running", endTime }` nutzen) und den Tab-Titel an einer einzigen Stelle aus `state` bauen.
+
+**Kleinere Hinweise aus dem Review von Ticket 02 (2026-11-27), bei Gelegenheit aufräumen:** `formatRemainingTime` (freie Funktion) und `formattedRemainingTime` (Methode) sind leicht zu verwechseln. Uhrzeiten (`now`, `endTime`) und Dauern (**Remaining time**) sind beide einfach `number`; getrennte Typ-Aliase würden das klären. `DISPLAY_TICK_MS` in `src/main.ts` erinnert an „ticking“, das das Glossar für **Running** ausschließt; `DISPLAY_REFRESH_MS` wäre eindeutiger.
