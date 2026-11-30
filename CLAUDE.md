@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live as local markdown files under `.scratch/<feature>/`. An implemented ticket gets `Status: resolved` with all checkboxes ticked. See `docs/agents/issue-tracker.md`.
+Issues live in the GitHub repo's Issues (`JanineDoliwa/pomodoro-timer`), managed with the `gh` CLI. An implemented ticket gets all checkboxes ticked and is closed with a closing comment. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
