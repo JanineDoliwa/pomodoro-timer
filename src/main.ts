@@ -21,6 +21,28 @@ const wiredButtons = buttons.map((button) => ({
   el: document.getElementById(button.id) as HTMLButtonElement,
 }));
 
+// The single fallback timer that checks the End time (ADR 0001). It is not chained: it is set for the
+// End time and replaced or cleared whenever an action changes the End time. Only if it fires a moment
+// before the End time (timers are not exact) is it set once more for the rest.
+let endTimeCheck: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleEndTimeCheck(): void {
+  clearTimeout(endTimeCheck);
+  endTimeCheck = undefined;
+  if (timer.endTime === undefined) return;
+  endTimeCheck = setTimeout(() => {
+    update();
+    scheduleEndTimeCheck();
+  }, timer.endTime - Date.now());
+}
+
+// Checks the End time first, so the display never shows a Phase that is already Expired.
+function update(): void {
+  // checkEndTime also returns whether the Chime is due; #7 plays it then.
+  timer.checkEndTime(Date.now());
+  render();
+}
+
 function render(): void {
   const now = Date.now();
   phaseEl.textContent = timer.phase;
@@ -33,17 +55,21 @@ function render(): void {
 
 for (const { el, action } of wiredButtons) {
   el.addEventListener("click", () => {
-    action(Date.now());
-    render();
+    const now = Date.now();
+    // Check first: an action must never act on a Phase whose End time has already passed.
+    timer.checkEndTime(now);
+    action(now);
+    scheduleEndTimeCheck();
+    update();
   });
 }
 
-setInterval(render, DISPLAY_REFRESH_MS);
+setInterval(update, DISPLAY_REFRESH_MS);
 
-// Recompute immediately when the user comes back to the tab, so the display
+// Check and recompute immediately when the user comes back to the tab, so the display
 // never shows a stale value while waiting for the next (throttled) refresh.
-document.addEventListener("visibilitychange", render);
-window.addEventListener("focus", render);
-window.addEventListener("pageshow", render);
+document.addEventListener("visibilitychange", update);
+window.addEventListener("focus", update);
+window.addEventListener("pageshow", update);
 
-render();
+update();

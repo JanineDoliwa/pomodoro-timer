@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { createTimer, formatRemainingTime, tabTitle, type Timer } from "./timer";
+import { createTimer, formatRemainingTime, tabTitle, type Phase, type Timer } from "./timer";
 
 const MINUTE = 60_000;
 const t0 = Date.UTC(2026, 10, 27, 9, 0, 0);
+
+// A timer whose given Phase is ready at t0. A Break is reached the real way: a Focus Expired just before t0.
+function createReadyTimer(phase: Phase): Timer {
+  const timer = createTimer();
+  if (phase === "Break") {
+    timer.start(t0 - 25 * MINUTE);
+    timer.checkEndTime(t0);
+  }
+  return timer;
+}
 
 describe("initial state", () => {
   it("is a Focus that is ready with 25 minutes of Remaining time", () => {
@@ -195,7 +205,7 @@ describe("Reset", () => {
   ] as const)(
     "makes a %s that is %s ready with %s, keeping it the same kind of Phase",
     (phase, state, display, title) => {
-      const timer = createTimer(phase);
+      const timer = createReadyTimer(phase);
       arrange[state](timer);
 
       timer.reset();
@@ -255,5 +265,90 @@ describe("display of a running Phase", () => {
     timer.start(t0);
 
     expect(timer.tabTitle(t0 + 1_000)).toBe("24:59 · Focus");
+  });
+});
+
+describe("Expired", () => {
+  it("makes a Break ready with 05:00 once a running Focus reaches its End time", () => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    timer.checkEndTime(t0 + 25 * MINUTE);
+
+    expect(timer.phase).toBe("Break");
+    expect(timer.state).toBe("ready");
+    expect(timer.endTime).toBeUndefined();
+    expect(timer.formattedRemainingTime(t0 + 25 * MINUTE)).toBe("05:00");
+    expect(timer.tabTitle(t0 + 25 * MINUTE)).toBe("Break ready");
+  });
+
+  it("makes a Focus ready with 25:00 once a running Break reaches its End time", () => {
+    const timer = createReadyTimer("Break");
+    timer.start(t0);
+    expect(timer.tabTitle(t0 + 1_000)).toBe("04:59 · Break");
+
+    timer.checkEndTime(t0 + 5 * MINUTE);
+
+    expect(timer.phase).toBe("Focus");
+    expect(timer.state).toBe("ready");
+    expect(timer.formattedRemainingTime(t0 + 5 * MINUTE)).toBe("25:00");
+    expect(timer.tabTitle(t0 + 5 * MINUTE)).toBe("Focus ready");
+  });
+
+  it("reports the Chime as due exactly once per Expired Phase, however often the End time is checked", () => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    const chimeDue = [24 * MINUTE, 25 * MINUTE - 1, 25 * MINUTE, 25 * MINUTE + 250, 26 * MINUTE].map((elapsed) =>
+      timer.checkEndTime(t0 + elapsed),
+    );
+
+    expect(chimeDue).toEqual([false, false, true, false, false]);
+    expect(timer.phase).toBe("Break");
+  });
+
+  it("makes a Focus Expired exactly once when the Mac slept 40 minutes past its End time", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    const wakeUp = t0 + 25 * MINUTE + 40 * MINUTE;
+
+    expect(timer.checkEndTime(wakeUp)).toBe(true);
+    expect(timer.checkEndTime(wakeUp + 250)).toBe(false);
+
+    expect(timer.phase).toBe("Break");
+    expect(timer.state).toBe("ready");
+    expect(timer.formattedRemainingTime(wakeUp + 10 * MINUTE)).toBe("05:00");
+  });
+
+  it("does not start the next Phase by itself", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.checkEndTime(t0 + 25 * MINUTE);
+
+    const muchLater = t0 + 3 * 60 * MINUTE;
+    expect(timer.checkEndTime(muchLater)).toBe(false);
+    expect(timer.phase).toBe("Break");
+    expect(timer.state).toBe("ready");
+    expect(timer.endTime).toBeUndefined();
+    expect(timer.remainingTime(muchLater)).toBe(5 * MINUTE);
+  });
+
+  it("does nothing to a paused Phase, even long after its former End time", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.pause(t0 + 10 * MINUTE);
+
+    expect(timer.checkEndTime(t0 + 60 * MINUTE)).toBe(false);
+    expect(timer.phase).toBe("Focus");
+    expect(timer.state).toBe("paused");
+    expect(timer.remainingTime(t0 + 60 * MINUTE)).toBe(15 * MINUTE);
+  });
+
+  it("does nothing to a ready Phase", () => {
+    const timer = createTimer();
+
+    expect(timer.checkEndTime(t0 + 60 * MINUTE)).toBe(false);
+    expect(timer.phase).toBe("Focus");
+    expect(timer.state).toBe("ready");
   });
 });

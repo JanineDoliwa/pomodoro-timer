@@ -15,6 +15,8 @@ const FULL_DURATION: Record<Phase, Duration> = {
   Break: 5 * MINUTE,
 };
 
+const NEXT_PHASE: Record<Phase, Phase> = { Focus: "Break", Break: "Focus" };
+
 export interface Timer {
   readonly phase: Phase;
   readonly state: State;
@@ -28,31 +30,39 @@ export interface Timer {
   resume(now: ClockTime): void;
   /** Makes the Phase ready again with its full duration, dropping any End time; keeps the kind of Phase. Works in every state. */
   reset(): void;
+  /**
+   * Checks whether a running Phase has reached its End time at `now`. If so, the Phase is Expired:
+   * the next Phase (Break after Focus, Focus after Break) is ready with its full duration and nothing starts by itself.
+   * Returns whether the Chime is due: true only for the call that made the Phase Expired, so exactly once per Phase.
+   * Does nothing and returns false when the Phase is ready or paused.
+   */
+  checkEndTime(now: ClockTime): boolean;
   remainingTime(now: ClockTime): Duration;
   /** The Remaining time at `now` as `mm:ss` (see `formatRemainingTime`). */
   formattedRemainingTime(now: ClockTime): string;
   tabTitle(now: ClockTime): string;
 }
 
-// A running Phase knows only its End time; a ready or paused one only its (frozen) Remaining time.
-type Status =
+// How far the current Phase has come: a running Phase knows only its End time,
+// a ready or paused one only its (full or frozen) Remaining time.
+type PhaseProgress =
   | { state: "ready" | "paused"; remainingTime: Duration }
   | { state: "running"; endTime: ClockTime };
 
-/**
- * Creates a timer whose given Phase is ready with its full duration. The app always starts with a Focus;
- * the `phase` parameter lets tests begin with a Break, which otherwise only an Expired Focus leads to.
- */
-export function createTimer(phase: Phase = "Focus"): Timer {
-  let status: Status = { state: "ready", remainingTime: FULL_DURATION[phase] };
+const readyProgress = (phase: Phase): PhaseProgress => ({ state: "ready", remainingTime: FULL_DURATION[phase] });
+
+/** Creates a timer whose first Phase is a Focus, ready with its full duration. */
+export function createTimer(): Timer {
+  let phase: Phase = "Focus";
+  let progress = readyProgress(phase);
 
   const remainingTime = (now: ClockTime): Duration =>
-    status.state === "running" ? Math.max(0, status.endTime - now) : status.remainingTime;
+    progress.state === "running" ? Math.max(0, progress.endTime - now) : progress.remainingTime;
 
   // Start and Resume: run from the current (full or frozen) Remaining time, if `from` is the current state.
   const runFrom = (from: "ready" | "paused", now: ClockTime) => {
-    if (status.state !== from) return;
-    status = { state: "running", endTime: now + status.remainingTime };
+    if (progress.state !== from) return;
+    progress = { state: "running", endTime: now + progress.remainingTime };
   };
 
   return {
@@ -60,26 +70,32 @@ export function createTimer(phase: Phase = "Focus"): Timer {
       return phase;
     },
     get state() {
-      return status.state;
+      return progress.state;
     },
     get endTime() {
-      return status.state === "running" ? status.endTime : undefined;
+      return progress.state === "running" ? progress.endTime : undefined;
     },
     start: (now) => runFrom("ready", now),
     pause(now) {
-      if (status.state !== "running") return;
-      status = { state: "paused", remainingTime: remainingTime(now) };
+      if (progress.state !== "running") return;
+      progress = { state: "paused", remainingTime: remainingTime(now) };
     },
     resume: (now) => runFrom("paused", now),
     reset() {
-      status = { state: "ready", remainingTime: FULL_DURATION[phase] };
+      progress = readyProgress(phase);
+    },
+    checkEndTime(now) {
+      if (progress.state !== "running" || now < progress.endTime) return false;
+      phase = NEXT_PHASE[phase];
+      progress = readyProgress(phase);
+      return true;
     },
     remainingTime,
     formattedRemainingTime: (now) => formatRemainingTime(remainingTime(now)),
     tabTitle: (now) =>
-      status.state === "ready"
+      progress.state === "ready"
         ? tabTitle({ phase, state: "ready" })
-        : tabTitle({ phase, state: status.state, remainingTime: remainingTime(now) }),
+        : tabTitle({ phase, state: progress.state, remainingTime: remainingTime(now) }),
   };
 }
 
