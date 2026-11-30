@@ -1,4 +1,4 @@
-import { createTimer } from "./timer";
+import { createTimer, type State } from "./timer";
 
 // How often the display refreshes. Purely cosmetic: the time always comes from
 // the core's End time, so a throttled refresh in a background tab stays correct (ADR 0001).
@@ -8,34 +8,35 @@ const timer = createTimer();
 
 const phaseEl = document.getElementById("phase")!;
 const remainingTimeEl = document.getElementById("remaining-time")!;
-const startButton = document.getElementById("start") as HTMLButtonElement;
-const pauseButton = document.getElementById("pause") as HTMLButtonElement;
-const resumeButton = document.getElementById("resume") as HTMLButtonElement;
+
+// Each button: the states it is offered in, and what it does to the core.
+const buttons: { id: string; shownWhen: readonly State[]; action: (now: number) => void }[] = [
+  { id: "start", shownWhen: ["ready"], action: (now) => timer.start(now) },
+  { id: "pause", shownWhen: ["running"], action: (now) => timer.pause(now) },
+  { id: "resume", shownWhen: ["paused"], action: (now) => timer.resume(now) },
+  { id: "reset", shownWhen: ["ready", "running", "paused"], action: () => timer.reset() },
+];
+const wiredButtons = buttons.map((button) => ({
+  ...button,
+  el: document.getElementById(button.id) as HTMLButtonElement,
+}));
 
 function render(): void {
   const now = Date.now();
   phaseEl.textContent = timer.phase;
   remainingTimeEl.textContent = timer.formattedRemainingTime(now);
   document.title = timer.tabTitle(now);
-  startButton.hidden = timer.state !== "ready";
-  pauseButton.hidden = timer.state !== "running";
-  resumeButton.hidden = timer.state !== "paused";
+  for (const { el, shownWhen } of wiredButtons) {
+    el.hidden = !shownWhen.includes(timer.state);
+  }
 }
 
-startButton.addEventListener("click", () => {
-  timer.start(Date.now());
-  render();
-});
-
-pauseButton.addEventListener("click", () => {
-  timer.pause(Date.now());
-  render();
-});
-
-resumeButton.addEventListener("click", () => {
-  timer.resume(Date.now());
-  render();
-});
+for (const { el, action } of wiredButtons) {
+  el.addEventListener("click", () => {
+    action(Date.now());
+    render();
+  });
+}
 
 setInterval(render, DISPLAY_REFRESH_MS);
 

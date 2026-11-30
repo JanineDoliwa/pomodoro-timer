@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTimer, formatRemainingTime, tabTitle } from "./timer";
+import { createTimer, formatRemainingTime, tabTitle, type Timer } from "./timer";
 
 const MINUTE = 60_000;
 const t0 = Date.UTC(2026, 10, 27, 9, 0, 0);
@@ -171,6 +171,53 @@ describe("Resume", () => {
 
     expect(timer.state).toBe("running");
     expect(timer.endTime).toBe(t0 + 25 * MINUTE);
+  });
+});
+
+describe("Reset", () => {
+  // Brings a fresh timer into the given state; a paused one is paused 10 seconds after its Start.
+  const arrange = {
+    ready: () => {},
+    running: (timer: Timer) => timer.start(t0),
+    paused: (timer: Timer) => {
+      timer.start(t0);
+      timer.pause(t0 + 10_000);
+    },
+  };
+
+  it.each([
+    ["Focus", "running", "25:00", "Focus ready"],
+    ["Focus", "paused", "25:00", "Focus ready"],
+    ["Focus", "ready", "25:00", "Focus ready"],
+    ["Break", "running", "05:00", "Break ready"],
+    ["Break", "paused", "05:00", "Break ready"],
+    ["Break", "ready", "05:00", "Break ready"],
+  ] as const)(
+    "makes a %s that is %s ready with %s, keeping it the same kind of Phase",
+    (phase, state, display, title) => {
+      const timer = createTimer(phase);
+      arrange[state](timer);
+
+      timer.reset();
+
+      const later = t0 + 2 * MINUTE;
+      expect(timer.phase).toBe(phase);
+      expect(timer.state).toBe("ready");
+      expect(timer.endTime).toBeUndefined();
+      expect(timer.formattedRemainingTime(later)).toBe(display);
+      expect(timer.tabTitle(later)).toBe(title);
+    },
+  );
+
+  it("lets a reset Phase start again with its full duration", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.reset();
+
+    timer.start(t0 + 10 * MINUTE);
+
+    expect(timer.state).toBe("running");
+    expect(timer.endTime).toBe(t0 + 35 * MINUTE);
   });
 });
 
