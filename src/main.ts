@@ -1,10 +1,12 @@
-import { createTimer, type State } from "./timer";
+import { createChime } from "./chime";
+import { createTimer, type ClockTime, type State } from "./timer";
 
 // How often the display refreshes. Purely cosmetic: the time always comes from
 // the core's End time, so a throttled refresh in a background tab stays correct (ADR 0001).
 const DISPLAY_REFRESH_MS = 250;
 
 const timer = createTimer();
+const chime = createChime();
 
 const phaseEl = document.getElementById("phase")!;
 const remainingTimeEl = document.getElementById("remaining-time")!;
@@ -36,10 +38,14 @@ function scheduleEndTimeCheck(): void {
   }, timer.endTime - Date.now());
 }
 
+// Lets the core check the End time and plays the Chime when the core reports it as due.
+function checkEndTimeAndChime(now: ClockTime): void {
+  if (timer.checkEndTime(now)) chime.playIfNotPlayed();
+}
+
 // Checks the End time first, so the display never shows a Phase that is already Expired.
 function update(): void {
-  // checkEndTime also returns whether the Chime is due; #7 plays it then.
-  timer.checkEndTime(Date.now());
+  checkEndTimeAndChime(Date.now());
   render();
 }
 
@@ -57,8 +63,12 @@ for (const { el, action } of wiredButtons) {
   el.addEventListener("click", () => {
     const now = Date.now();
     // Check first: an action must never act on a Phase whose End time has already passed.
-    timer.checkEndTime(now);
+    checkEndTimeAndChime(now);
     action(now);
+    // Start and Resume give the Phase an End time: schedule the Chime for it, inside this click
+    // (autoplay rule). Pause and Reset take it away: drop the scheduled Chime.
+    if (timer.endTime === undefined) chime.cancel();
+    else chime.scheduleFor(timer.endTime, now);
     scheduleEndTimeCheck();
     update();
   });
