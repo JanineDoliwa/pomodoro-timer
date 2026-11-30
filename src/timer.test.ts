@@ -53,6 +53,13 @@ describe("tab title", () => {
     expect(tabTitle({ phase, state: "running", remainingTime })).toBe(expected);
   });
 
+  it.each([
+    ["Focus", 12 * MINUTE + 34_000, "⏸ 12:34 · Focus"],
+    ["Break", 4 * MINUTE + 59_500, "⏸ 05:00 · Break"],
+  ] as const)("for a paused %s with %i ms Remaining time is %s", (phase, remainingTime, expected) => {
+    expect(tabTitle({ phase, state: "paused", remainingTime })).toBe(expected);
+  });
+
   it("is 'Focus ready' initially", () => {
     expect(createTimer().tabTitle(t0)).toBe("Focus ready");
   });
@@ -78,6 +85,92 @@ describe("Start", () => {
     expect(timer.state).toBe("running");
     expect(timer.endTime).toBe(t0 + 25 * MINUTE);
     expect(timer.remainingTime(t0 + 5 * MINUTE)).toBe(20 * MINUTE);
+  });
+});
+
+describe("Pause", () => {
+  it("makes a running Phase paused, freezes its Remaining time and drops the End time", () => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    timer.pause(t0 + 10 * MINUTE);
+
+    expect(timer.state).toBe("paused");
+    expect(timer.endTime).toBeUndefined();
+    expect(timer.remainingTime(t0 + 10 * MINUTE)).toBe(15 * MINUTE);
+    expect(timer.remainingTime(t0 + 70 * MINUTE)).toBe(15 * MINUTE);
+  });
+
+  it("gives a paused Focus the tab title '⏸ mm:ss · Focus'", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.pause(t0 + 10 * MINUTE + 1_000);
+
+    expect(timer.tabTitle(t0 + 70 * MINUTE)).toBe("⏸ 14:59 · Focus");
+  });
+
+  it("changes nothing when the Phase is ready", () => {
+    const timer = createTimer();
+
+    timer.pause(t0);
+
+    expect(timer.state).toBe("ready");
+    expect(timer.remainingTime(t0 + 10 * MINUTE)).toBe(25 * MINUTE);
+  });
+
+  it("changes nothing when the Phase is already paused", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.pause(t0 + 10 * MINUTE);
+
+    timer.pause(t0 + 20 * MINUTE);
+
+    expect(timer.state).toBe("paused");
+    expect(timer.remainingTime(t0 + 30 * MINUTE)).toBe(15 * MINUTE);
+  });
+});
+
+describe("Resume", () => {
+  it("makes a paused Phase running with an End time of now plus the frozen Remaining time", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.pause(t0 + 10 * MINUTE);
+
+    timer.resume(t0 + 70 * MINUTE);
+
+    expect(timer.state).toBe("running");
+    expect(timer.endTime).toBe(t0 + 85 * MINUTE);
+  });
+
+  it("lets the Remaining time keep decreasing from where it was paused", () => {
+    const timer = createTimer();
+    timer.start(t0);
+    timer.pause(t0 + 10 * MINUTE);
+    timer.resume(t0 + 70 * MINUTE);
+
+    expect(timer.remainingTime(t0 + 70 * MINUTE)).toBe(15 * MINUTE);
+    expect(timer.remainingTime(t0 + 75 * MINUTE)).toBe(10 * MINUTE);
+    expect(timer.formattedRemainingTime(t0 + 75 * MINUTE + 1_000)).toBe("09:59");
+  });
+
+  it("changes nothing when the Phase is ready", () => {
+    const timer = createTimer();
+
+    timer.resume(t0);
+
+    expect(timer.state).toBe("ready");
+    expect(timer.endTime).toBeUndefined();
+    expect(timer.remainingTime(t0 + 10 * MINUTE)).toBe(25 * MINUTE);
+  });
+
+  it("changes nothing when the Phase is running", () => {
+    const timer = createTimer();
+    timer.start(t0);
+
+    timer.resume(t0 + 5 * MINUTE);
+
+    expect(timer.state).toBe("running");
+    expect(timer.endTime).toBe(t0 + 25 * MINUTE);
   });
 });
 

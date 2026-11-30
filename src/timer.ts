@@ -17,6 +17,10 @@ export interface Timer {
   readonly endTime: number | undefined;
   /** Makes a ready Phase running; does nothing in any other state. */
   start(now: number): void;
+  /** Makes a running Phase paused, freezing its Remaining time; does nothing in any other state. */
+  pause(now: number): void;
+  /** Makes a paused Phase running again from its frozen Remaining time; does nothing in any other state. */
+  resume(now: number): void;
   remainingTime(now: number): number;
   formattedRemainingTime(now: number): string;
   tabTitle(now: number): string;
@@ -24,46 +28,58 @@ export interface Timer {
 
 export function createTimer(): Timer {
   const phase: Phase = "Focus";
-  let state: State = "ready";
-  let endTime: number | undefined;
+  // A running Phase knows only its End time; a ready or paused one only its (frozen) Remaining time.
+  let status:
+    | { state: "ready" | "paused"; remainingTime: number }
+    | { state: "running"; endTime: number } = { state: "ready", remainingTime: DURATION[phase] };
 
   const remainingTime = (now: number) =>
-    endTime === undefined ? DURATION[phase] : Math.max(0, endTime - now);
+    status.state === "running" ? Math.max(0, status.endTime - now) : status.remainingTime;
 
   return {
     get phase() {
       return phase;
     },
     get state() {
-      return state;
+      return status.state;
     },
     get endTime() {
-      return endTime;
+      return status.state === "running" ? status.endTime : undefined;
     },
     start(now) {
-      if (state !== "ready") return;
-      endTime = now + remainingTime(now);
-      state = "running";
+      if (status.state !== "ready") return;
+      status = { state: "running", endTime: now + status.remainingTime };
+    },
+    pause(now) {
+      if (status.state !== "running") return;
+      status = { state: "paused", remainingTime: remainingTime(now) };
+    },
+    resume(now) {
+      if (status.state !== "paused") return;
+      status = { state: "running", endTime: now + status.remainingTime };
     },
     remainingTime,
     formattedRemainingTime: (now) => formatRemainingTime(remainingTime(now)),
     tabTitle: (now) =>
-      state === "running"
-        ? tabTitle({ phase, state, remainingTime: remainingTime(now) })
-        : tabTitle({ phase, state: "ready" }),
+      status.state === "ready"
+        ? tabTitle({ phase, state: "ready" })
+        : tabTitle({ phase, state: status.state, remainingTime: remainingTime(now) }),
   };
 }
 
-// The paused variant arrives with Pause.
 export type TabTitleInput =
   | { phase: Phase; state: "ready" }
-  | { phase: Phase; state: "running"; remainingTime: number };
+  | { phase: Phase; state: "running" | "paused"; remainingTime: number };
 
 export function tabTitle(input: TabTitleInput): string {
-  if (input.state === "running") {
-    return `${formatRemainingTime(input.remainingTime)} · ${input.phase}`;
+  switch (input.state) {
+    case "ready":
+      return `${input.phase} ready`;
+    case "running":
+      return `${formatRemainingTime(input.remainingTime)} · ${input.phase}`;
+    case "paused":
+      return `⏸ ${formatRemainingTime(input.remainingTime)} · ${input.phase}`;
   }
-  return `${input.phase} ready`;
 }
 
 /** Formats a Remaining time as `mm:ss`, rounding up so 00:00 only shows once expired. */
